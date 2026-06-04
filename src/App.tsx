@@ -8,6 +8,7 @@ const DEFAULT_STATE_ID = 'MH';
 
 export default function App() {
   const [selectedStateId, setSelectedStateId] = useState(DEFAULT_STATE_ID);
+  const [isSelecting, setIsSelecting] = useState(false);
   const [newsState, setNewsState] = useState<{
     status: 'idle' | 'loading' | 'ready' | 'error';
     payload: StateNewsResponse | null;
@@ -83,7 +84,7 @@ export default function App() {
             </article>
           </div>
         </div>
-        <div className="hero-panel">
+        <div className="hero-panel" key={selectedStateId}>
           <span className="panel-label">Selected state</span>
           <h2>{selectedState.name}</h2>
           <div className="detail-grid">
@@ -119,7 +120,7 @@ export default function App() {
               <span className="legend-item default">Available</span>
             </div>
           </div>
-          <div className="map-frame">
+          <div className={`map-frame${isSelecting ? ' is-selecting' : ''}`}>
             <MapOfSvg
               name="India"
               strokeColor="#46556f"
@@ -131,20 +132,19 @@ export default function App() {
               autoFit={true}
               enableZoomPan={true}
               onPathClick={(_name, id) => {
-                if (!id) {
-                  return;
-                }
-
+                if (!id) return;
                 const profile = getStateProfile(id);
                 if (profile) {
+                  setIsSelecting(true);
                   setSelectedStateId(profile.id);
+                  setTimeout(() => setIsSelecting(false), 450);
                 }
               }}
             />
           </div>
         </article>
 
-        <aside className="news-card">
+        <aside className="news-card" key={selectedStateId}>
           <div className="card-header">
             <div>
               <p className="card-kicker">Live feed</p>
