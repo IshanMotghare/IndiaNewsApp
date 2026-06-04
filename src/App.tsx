@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MapOfSvg } from 'india-map-svg';
 import { formatDistanceToNowStrict, format } from 'date-fns';
 import { buildSearchTerms, getStateProfile, stateProfiles } from './data/stateProfiles';
@@ -6,9 +6,16 @@ import { fetchStateNews, type NewsArticle, type StateNewsResponse } from './lib/
 
 const DEFAULT_STATE_ID = 'MH';
 
+/** True on any device that has touch input (phones, tablets). */
+const isTouchDevice =
+  typeof window !== 'undefined' &&
+  ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+
 export default function App() {
   const [selectedStateId, setSelectedStateId] = useState(DEFAULT_STATE_ID);
   const [isSelecting, setIsSelecting] = useState(false);
+  const [showMobileHint, setShowMobileHint] = useState(isTouchDevice);
+  const mapFrameRef = useRef<HTMLDivElement>(null);
   const [newsState, setNewsState] = useState<{
     status: 'idle' | 'loading' | 'ready' | 'error';
     payload: StateNewsResponse | null;
@@ -120,7 +127,22 @@ export default function App() {
               <span className="legend-item default">Available</span>
             </div>
           </div>
-          <div className={`map-frame${isSelecting ? ' is-selecting' : ''}`}>
+          {showMobileHint && (
+            <div className="mobile-hint">
+              <span>👆 Tap a state to see its news</span>
+              <button
+                className="mobile-hint-close"
+                onClick={() => setShowMobileHint(false)}
+                aria-label="Dismiss hint"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+          <div
+            ref={mapFrameRef}
+            className={`map-frame${isSelecting ? ' is-selecting' : ''}`}
+          >
             <MapOfSvg
               name="India"
               strokeColor="#46556f"
@@ -130,13 +152,16 @@ export default function App() {
               backgroundColor="transparent"
               fillById={fillById}
               autoFit={true}
-              enableZoomPan={true}
+              // Disable zoom/pan on touch devices: it hijacks touch events
+              // and prevents onPathClick from ever firing on mobile.
+              enableZoomPan={!isTouchDevice}
               onPathClick={(_name, id) => {
                 if (!id) return;
                 const profile = getStateProfile(id);
                 if (profile) {
                   setIsSelecting(true);
                   setSelectedStateId(profile.id);
+                  setShowMobileHint(false); // hide hint after first tap
                   setTimeout(() => setIsSelecting(false), 450);
                 }
               }}
